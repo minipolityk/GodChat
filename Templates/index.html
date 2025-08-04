@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<title>GodChat</title>
+<style>
+  body {
+    margin: 0; padding: 0;
+    font-family: Arial, sans-serif;
+    background: url('wallper.jpg') no-repeat center center fixed;
+    background-size: cover;
+    color: white;
+  }
+  .chat-wrapper {
+    display: flex;
+    justify-content: center;
+    margin: 50px auto;
+    width: 80%;
+    max-width: 1000px;
+  }
+  .chat-container {
+    flex: 2;
+    background-color: rgba(20,20,20,0.7);
+    border-radius: 15px;
+    padding: 20px;
+    margin-right: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+  h1 {
+    text-align: center;
+    color: white;
+    text-shadow:
+      0 0 10px #1a237e,
+      0 0 20px #1a237e,
+      0 0 30px #303f9f,
+      0 0 40px #3f51b5;
+    margin-bottom: 20px;
+  }
+  #chat-box {
+    flex-grow: 1;
+    height: 400px;
+    overflow-y: auto;
+    background-color: rgba(0,0,0,0.4);
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    color: #6cf;
+    font-size: 1.1em;
+  }
+  #input-container {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  #input-box {
+    flex-grow: 1;
+    padding: 10px;
+    font-size: 1em;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+  }
+  #send-btn {
+    padding: 10px 20px;
+    font-size: 1em;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    background-color: #1c1c8c;
+    color: white;
+    height: 42px;
+    margin-top: 0;
+  }
+  #send-btn:hover {
+    background-color: #3434d4;
+  }
+
+  /* Panel z poradnikiem po prawej */
+  #instruction-panel {
+    flex: 1;
+    background-color: rgba(30, 30, 30, 0.85);
+    border-radius: 15px;
+    padding: 20px;
+    color: #ddd;
+    font-size: 0.95em;
+    position: relative;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+  }
+  #instruction-panel h2 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    font-weight: bold;
+    color: #9ecfff;
+    text-align: center;
+    text-shadow:
+      0 0 5px #2e72ff;
+  }
+  #instruction-panel ul {
+    padding-left: 20px;
+    margin: 0;
+    flex-grow: 1;
+  }
+  #instruction-panel li {
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  #close-instruction {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1.4em;
+    color: #aaa;
+    user-select: none;
+  }
+  #close-instruction:hover {
+    color: white;
+  }
+</style>
+</head>
+<body>
+  <div class="chat-wrapper">
+    <div class="chat-container">
+      <h1>GodChat</h1>
+      <div id="chat-box">
+        <div><b>GodChat:</b> Z kim rozmawiam?</div>
+      </div>
+      <div id="input-container">
+        <input id="input-box" type="text" placeholder="Twoje imię..." />
+        <button id="send-btn">Wyślij</button>
+      </div>
+    </div>
+    <div id="instruction-panel">
+      <div id="close-instruction">×</div>
+      <h2>Poradnik</h2>
+      <ul>
+        <li>1. Wyślij do GodChata swoje imię/nazwę użytkownika</li>
+        <li>2. Jeżeli już kiedyś z nim pisałeś - wpisz tę samą nazwę</li>
+        <li>3. Potem pisz jakbyś rozmawiał z kolegą</li>
+        <li>4. Gdy skończą ci się pomysły na pytania - skorzystaj z tego co pisze w polu tekstowym</li>
+      </ul>
+    </div>
+  </div>
+
+<script>
+  const placeholders = [
+    "Jak myślisz, czym jest prawdziwa moc?",
+    "Co byś zrobił, gdybyś był człowiekiem?",
+    "Czy gniew zawsze prowadzi do ciemności?",
+    "Czy lojalność to słabość, czy siła?",
+    "Kto według ciebie zasługuje na władzę?"
+  ];
+
+  let username = null;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("input-box");
+    input.placeholder = placeholders[Math.floor(Math.random() * placeholders.length)];
+  });
+
+  async function sendMessage() {
+    const text = inputBox.value.trim();
+    if (!text) return;
+
+    chatBox.innerHTML += `<div><b>Ty:</b> ${text}</div>`;
+    inputBox.value = "";
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    if (!username) {
+      username = text;
+      chatBox.innerHTML += `<div><b>GodChat:</b> Miło cię poznać, ${username}. O czym pogadamy?</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return;
+    }
+
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: `${username}: ${text}` })
+    });
+
+    const data = await response.json();
+    chatBox.innerHTML += `<div><b>GodChat:</b> ${data.response}</div>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  const chatBox = document.getElementById('chat-box');
+  const inputBox = document.getElementById('input-box');
+  const sendBtn = document.getElementById('send-btn');
+  const instructionPanel = document.getElementById('instruction-panel');
+  const closeInstruction = document.getElementById('close-instruction');
+
+  sendBtn.addEventListener('click', sendMessage);
+  inputBox.addEventListener('keypress', e => {
+    if (e.key === 'Enter') sendMessage();
+  });
+
+  closeInstruction.addEventListener('click', () => {
+    instructionPanel.style.display = 'none';
+  });
+</script>
+</body>
+</html>
